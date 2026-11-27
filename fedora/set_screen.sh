@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 DATE=$(date '+%Y-%m-%d %H:%M:%S')
 echo "Set Screen resolution script executed at ${DATE}" | systemd-cat -p info
