@@ -1,0 +1,5 @@
+# The docs keep each paragraph and table row on one line, and code blocks hold commands and settings copied as-is,
+# so the 80-column limit applies only to headings
+[MD013]
+paragraphs = false
+code-blocks = false

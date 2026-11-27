@@ -22,7 +22,7 @@ These already exist and save real time, but shell history shows them rarely or n
 | `z <part>` | Jump to a directory you've visited before | Ranks by frequency and recency, so `z dot` lands in `~/.dotfiles` from anywhere. |
 | `zi <part>` | `z` picks the wrong match, or you don't remember the name | Interactive fzf list of every match. |
 | `Alt-C` (left Option) | `cd` into a subdirectory below the current one | fzf over all subdirectories (hidden too, `.git` skipped) with a tree preview. |
-| `cd ` then `Ctrl-G Ctrl-W` | Switch to another worktree of the current repo | Picks a worktree path into the command line. |
+| `cd` then `Ctrl-G Ctrl-W` | Switch to another worktree of the current repo | Picks a worktree path into the command line. |
 | `mkcd <dir>` | Creating a directory you're about to work in | `mkdir -p` and `cd` in one step. |
 | `cd -` | Go back to where you just were | Built into zsh; `AUTO_PUSHD` also keeps a stack you can see with `dirs -v`. |
 
@@ -34,7 +34,7 @@ These already exist and save real time, but shell history shows them rarely or n
 | `la` | Include hidden files | Same as `l` plus dotfiles. |
 | `lt` / `lta` | Get a feel for an unfamiliar folder | Two-level tree with sizes and git status per file; `lta` includes hidden. |
 | `cat <file>` | Read a file | Aliased to `bat`: syntax highlighting, line numbers, git change markers. Use `command cat` for raw output. |
-| `Ctrl-T` | Insert a file path into the command you're typing | fzf over all files with a bat preview. Works mid-command: `nvim ` then `Ctrl-T`. |
+| `Ctrl-T` | Insert a file path into the command you're typing | fzf over all files with a bat preview. Works mid-command: `nvim` then `Ctrl-T`. |
 | `extract <archives...>` | Unpack anything | bsdtar for every archive (tar of any compression, zip, 7z, rar, iso); gunzip, bunzip2, unxz, unzstd or uncompress for single compressed files. Upper-case extensions (`IMG.ZIP`) work too. |
 | `back <files...>` | Before editing something risky by hand | Copies each file to `<file>.bak`. |
 
@@ -85,14 +85,14 @@ These already exist and save real time, but shell history shows them rarely or n
 | `git files` / `git stat` | Before a PR or review | Files (or diffstat) changed since the branch left main. Set `GIT_REVIEW_BASE` to compare against another branch. These, `synced` and `squash` find main through `origin/HEAD`; if they fail, run `git remote set-head origin -a` once. |
 | `git difw` | Prose or long lines changed | Word-level diff instead of whole lines. |
 | `git lg` | See branch structure | Compact graph of the log. |
-| `Ctrl-G Ctrl-H` | Browse commits and insert a hash | fzf over the log with each commit previewed; works mid-command, e.g. `git show ` then `Ctrl-G Ctrl-H`. |
+| `Ctrl-G Ctrl-H` | Browse commits and insert a hash | fzf over the log with each commit previewed; works mid-command, e.g. `git show` then `Ctrl-G Ctrl-H`. |
 | `git fixup <commit>` | A fix belongs to an earlier commit on your branch | Commits the staged changes as a fixup and autosquashes them into `<commit>`. Needs a clean working tree apart from what's staged. It opens the rebase todo list; save and quit to apply. |
 | `git squash` | Tidy all branch commits before merging | Interactive rebase of just this branch's commits; the branch stays on the same base. |
 | `git m <branch>` | Merge and keep the branch visible in history | `merge --no-ff`. |
 | `git mergetool` | Resolve merge conflicts | Opens VS Code's three-way merge editor. In a terminal-only session: `git mergetool --tool=nvimdiff`. |
 | `bye-bye-branches` | Local branches piling up after merged PRs | Deletes local branches whose remote branch is gone. Worktree branches are left alone. |
 | `gh poi` | Clean up branches whose GitHub PR was merged, squash merges included | Run `gh poi --dry-run` first. Uses the active `gh` account, so repos it can't see fail; `gh auth switch` first. GitHub only; use `bye-bye-branches` for Bitbucket. |
-| `git switch ` then `Ctrl-G Ctrl-B` | Check out a branch you can't remember the name of | fzf over local and remote branches with a log preview. |
+| `git switch` then `Ctrl-G Ctrl-B` | Check out a branch you can't remember the name of | fzf over local and remote branches with a log preview. |
 
 Reading diffs: the pager is delta. Press `n` / `N` to jump between files. Moved code shows in its own colour; conflicts show the original text too (`zdiff3`). For a one-off side-by-side view: `git -c delta.side-by-side=true diff`.
 
@@ -103,7 +103,7 @@ Reading diffs: the pager is delta. Press `n` / `N` to jump between files. Moved 
 | `git sta` | Park uncommitted work | `git stash`. |
 | `Ctrl-G Ctrl-S` | Find a stash | fzf list with each stash's diff previewed; inserts its name, e.g. after `git stash pop `. |
 | `git worktree add ../<dir> -b <branch>` | Work on two branches at once | A second checkout of the same repo; no stashing needed. |
-| `Ctrl-G Ctrl-W` | Jump between worktrees | Inserts the picked worktree's path (`cd ` first to jump). |
+| `Ctrl-G Ctrl-W` | Jump between worktrees | Inserts the picked worktree's path (`cd` first to jump). |
 | `fwr` | Clean up worktrees (agent runs leave many) | `Tab` picks several; dirty ones are kept and the message shows the `--force` command. Prunes stale entries afterwards. |
 
 ## Ghostty
