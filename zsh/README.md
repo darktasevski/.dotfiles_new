@@ -1,380 +1,79 @@
-# Scripts for Zsh
+# Zsh
 
-- [Scripts for Zsh](#scripts-for-zsh)
-	- [System](#system)
-		- [Update system](#update-system)
-		- [Create ssh key](#create-ssh-key)
-		- [Pacman Search](#pacman-search)
-	- [Navigation](#navigation)
-	- [Neovim](#neovim)
-	- [Tmux](#tmux)
-	- [Archives](#archives)
-		- [Extraction](#extraction)
-		- [Compression](#compression)
-	- [Network](#network)
-		- [Ports](#ports)
-	- [Images](#images)
-		- [Image size](#image-size)
-		- [Image resize](#image-resize)
-		- [Image resize all](#image-resize-all)
-		- [Image convert to jpg](#image-convert-to-jpg)
-		- [Image convert to Webp](#image-convert-to-webp)
-	- [Music](#music)
-	- [Internet](#internet)
-	- [Download](#download)
-		- [Youtube dl](#youtube-dl)
-	- [Git](#git)
-		- [FZF meets Git](#fzf-meets-git)
-			- [Checkout](#checkout)
-			- [Logs](#logs)
-		- [Stash](#stash)
-	- [Shell](#shell)
-		- [Prompt Performance](#prompt-performance)
-		- [Auto completed commands in Zsh](#auto-completed-commands-in-zsh)
-		- [Command History](#command-history)
-	- [Manual & Help](#manual--help)
-	- [Other](#other)
-		- [File system](#file-system)
-		- [Productivity](#productivity)
-		- [Knowledge Management](#knowledge-management)
-		- [Math](#math)
-		- [Internet](#internet-1)
-	- [Fun](#fun)
-		- [Term displays](#term-displays)
-		- [Term Colors](#term-colors)
+- `.zshenv` - environment variables and PATH (through `~/.config/shell/path.sh`); read at the start of every zsh, scripts included. A zsh started from another one reads `~/.zsh/.zshenv` instead (`ZDOTDIR` is exported), which sources this file. It ends by sourcing `~/.zsh/zshenv.local` if present: put work or machine-specific values there (it is not tracked).
+- `.zsh/.zprofile` - login shells only: reapplies `path.sh` after macOS's `path_helper` reorders PATH.
+- `.zsh/.zshrc` - interactive shell: options, plugins, key bindings, prompt.
+- `.zsh/aliases.zsh` - aliases.
+- `.zsh/completion.zsh` - completion setup.
+- `.zsh/scripts.zsh` - shell functions (below).
+- `.zsh/scripts_fzf.zsh` - fzf-powered functions (below).
+- `.zsh/dircolors` - `ls` colours on Linux (macOS has no `dircolors`).
 
-Doc for my Zsh scripts (`./scripts.zsh`) and the scripts using fzf (`./scripts_fzf.sh`).
+For when to use what, see the repo's [CHEATSHEET.md](../CHEATSHEET.md).
 
-The arguments are indicated between `<>`, for example `<arg>`.
+Arguments are shown as `<arg>`; `<arg=default>` means the argument is optional.
 
-If the argument has a value, it's the default one (and therefore the argument is not mandatory). For example: `<arg=default>`.
+## Key bindings
 
-## System
+| Key | Action |
+|:----|:-------|
+| `Ctrl-R` | Fuzzy-search shell history (fzf) |
+| `Ctrl-T` | Insert a file path (fzf, with a bat preview) |
+| `Alt-C` | `cd` into a subdirectory (fzf, with an eza tree preview) |
+| `Ctrl-L` | Clear the screen |
+| `Ctrl-G` then `Ctrl-B` / `Ctrl-H` / `Ctrl-S` / `Ctrl-W` / `Ctrl-F` | Pick a git branch / commit / stash / worktree / file (fzf-git.sh); `Ctrl-G ?` lists all |
+| `Up` / `Down` | Search history for what you've typed so far |
+| `Right` / `End` | Accept the grey autosuggestion |
+| `Ctrl-X Ctrl-E` | Edit the current command line in `$EDITOR` |
+| `Ctrl-A` | Expand the alias under the cursor |
 
-### Update system
+For directories, use zoxide: `z <part of path>` jumps, `zi` picks interactively.
 
--   `updatesys`
+## Plugins
 
-Call a bash script and update:
+Git submodules in the repo's top-level `zsh-plugins/`, used in place with no plugin manager: `.zshrc` sources zsh-autosuggestions, zsh-syntax-highlighting and zsh-history-substring-search, and (when fzf is installed) loads fzf-git.sh on the first `Ctrl-G`; `completion.zsh` adds zsh-completions to `fpath`. Update them with:
 
--   Go binaries.
--   Composer global install.
--   Official Arch linux packages.
--   AUR packages using Yay.
-
-### Create ssh key
-
--   `sshcreate <name>`
-
-Create a new ssh key at `~/.ssh/<name>` with permission 700.
-The name will be put as comment in the key as well.
-
-### Pacman Search
-
--   `fpacs`
-
-Search with fzf in all the available Pacman packages
-
-## Navigation
-
--   `fd`
-
-Display the directory stack with fzf. Jump to the directory when one selected
-
-Only work with the following alias:
-
-```
-alias d='dirs -v'
-for index ({1..9}) alias "$index"="cd +${index}"; unset index # directory stack
+```bash
+git -C ~/.dotfiles submodule update --remote --merge
 ```
 
-## Neovim
+starship, direnv and zoxide come from Homebrew or dnf and are hooked in only when installed. The fzf key bindings, fzf-git.sh and the fzf functions (`fwr`, `fdnf`) need fzf.
 
--   `vman`
+## Typing and completion
 
-Open man with Neovim.
+- **Tab** inserts the first match right away (`MENU_COMPLETE`); keep pressing it to cycle, `Shift-Tab` goes back.
+- **A bare directory name** `cd`s into it (`AUTO_CD`).
+- **Typos** in a command name prompt "correct 'x' to 'y'?" (`CORRECT`); answer `n` to run it as typed.
+- **`Ctrl-S` / `Ctrl-Q`** don't freeze the terminal (flow control is off), so fzf-git's `Ctrl-G Ctrl-S` works.
 
-Need the plugin 'jez/vim-superman' installed in Neovim.
+## Functions
 
--   `vinfo`
+### Files and archives
 
-Open info documentation files in Neovim.
+- `mkcd <dir>` - create a directory (with parents) and `cd` into it.
+- `back <files...>` - copy each file to `<file>.bak`.
+- `extract <archives...>` - extract archives with bsdtar (tar of any compression, zip, 7z, rar, iso) and single gz, bz2, xz or zst files with their own tools.
 
-Need the plugin 'alx741/vinfo'
+### Git
 
--   `vimgolf <challenge_id> <key>`
+- `bye-bye-branches` - fetch with prune, then delete local branches whose remote branch is gone. Branches checked out in a worktree are left alone.
+- `wt <branch> [command...]` - create (or reuse) a worktree for the branch next to the main checkout, `cd` into it and run the command (e.g. `claude`) there; returns the command's status. A branch on any remote is checked out with tracking.
 
-Run vimgolf via docker (doesn't need anything else than docker).
+### Network
 
-If you have an env variable named `$VIM_GOLF_KEY` with the value of your key, you just need to do: `vimgolf <challenge_id>`.
+- `ports` - list listening TCP ports in fzf.
+- `snitch <port|name>` - show what listens on a port, or which ports a program listens on (name match is case-insensitive).
+- `snatch <port>` - stop the program listening on a port: TERM first, KILL after a second if it's still running. Clients connected to the port are not touched.
+- `serve <port=8888> <bind=127.0.0.1>` - serve the current directory over HTTP with Python; only this machine can reach it unless you pass `0.0.0.0`.
 
-Have fun!
+### Shell
 
-## Tmux
+- `calc <expression>` - calculator, e.g. `calc 2^10/3`; quote expressions with parentheses (`calc '(1+2)*3'`).
+- `promptspeed` - time ten shell startups.
 
--   `fmux`
+## fzf functions
 
-Let you choose a tmuxp config with fzf and run it.
+Branch, commit, stash and worktree pickers come from [fzf-git.sh](https://github.com/junegunn/fzf-git.sh), a submodule in `zsh-plugins/` (key bindings above).
 
--   `ftmuxp`
-
-Same as fmux but propose to create a new tmux session too and rename URxvt tab automatically with name of tmuxp config file.
-
--   `ftmux`
-
-Attach a session you can choose with fzf.
-
-## Archives
-
-### Extraction
-
--   `extract <archive_file>`
-
-Extract any archive automatically. Require `tar` and `unzip`.
-
--   `mkextract <archive_file>`
-
-Create a folder with the name of the archive, extract the archive in.
-
-### Compression
-
--   `compress <files>...`
-
-Compress one or multiple folder or files.
-
-## Network
-
-### Ports
-
--   `ports`
-
-List of port opens, fuzzy searchable via fzf
-
-## Images
-
-### Image size
-
--   `imgsize <img>`
-
-Display width / height of an image.
-
-### Image resize
-
--   `imgresize <source> <width> <overwrite>`
-    Resize and create a new image, named `<source>_<width>.<extension>` following aspect ratio.
-
-If `<overwrite>` argument has a value, the image won't be rename and will overwrite the original.
-
--   `imgresizeall <extension> <width>`
-    Resize every images with the same extension in the current folder
-
--   `imgoptimize <file>`
-    Optimize the image (`conv -strip -interlace Plane -quality 85%`) and create a new image
-
--   `Imgoptimize <file>`
-    Optimize the image (`conv -strip -interlace Plane -quality 85%`).
-
--   `imgoptimizeall <extension>`
-    Optimize the images with same extension in current folder(`conv -strip -interlace Plane -quality 85%`) and create new images
-
--   `Imgoptimizeall *.<extension>`
-    Optimize the images with same extension in current folder(`conv -strip -interlace Plane -quality 85%`) and _replace_ them
-
-### Image resize all
-
--   `imgresize <extension> <width>`
-    Resize every images with the extension `<extention>` in the current folder.
-    Use Image resize (see above)
-
-### Image convert to jpg
-
--   `imgtojpg <source>`
-
-Require imagemagick.
-
-Convert any image to jpg.
-
-### Image convert to Webp
-
--   `imgtowebp <images>`
-
-Require cwebp.
-
-Convert all images given as parameters to webp.
-
-## Music
-
--   `wav2flac <args>`
-
-Get one or more argument. Convert a wav file into a flac file using ffmpeg.
-
--   `rmwav2flac <args>`
-
-Get one or more argument. Convert a wav file into a flac file using ffmpeg.
-
-Delete the wav file when conversion done.
-
-## Internet
-
--   `duckduckgo <search>`
-
-Search on duckduckgo using the text-based browser lynx.
-
--   `wikipedia <search>`
-
-Search on wikipedia using the text-based browser lynx.
-
-## Download
-
-### Youtube dl
-
--   `ydl <video_url>`
-
-Download a video with best quality from Youtube.
-
--   `ydlp <playlist_url>`
-
-Download a playlist from Youtube.
-
-## Git
-
--   `gtrm <tag_name> <remote=origin>`
-
-Delete a tag locally AND on the remote.
-
--   `githeat`
-
-Display a git heatmap
-
--   `fgco`
-
-List all branches with fzf and allow you to switch to it (via `git checkout`).
-
--   `fstash`
-
-List the stashes with fzf.
-
--   `CTRL+d` - Shows diff of stash against HEAD
--   `CTRL+b` - Checks the stash out as a branch (for easier merging)
-
-### FZF meets Git
-
-#### Checkout
-
--   `fgco`
-
-Require fzf of course :)
-Checkout local or remote branch via FZF
-
-#### Logs
-
--   `fgl`
-
-Simple way to fuzzy search in the log tree.
-
-### Stash
-
--   `fstash`
-
-Fuzzy search in the stash list.
-
-## Shell
-
-### Prompt Performance
-
--   `promptspeed`
-
-Display the time for the prompt to appear when opening a new zsh instance
-
--   ``
-
-### Auto completed commands in Zsh
-
--   `zshcomp`
-
-Display all autocompleted command in zsh.
-
-First column: command name
-Second column: completion function
-
-### Command History
-
--   `historystat`
-
-Display the command more often used in the shell
-
-## Manual & Help
-
--   `cheat <command>`
-
-Display command cheatsheet from [cheat.sh](cheat.sh).
-
-## Other
-
-### File system
-
--   `mkcd`
-
-Create a folder like `mkdir -p` and jump to it.
-
--   `mkmv`
-
-Move a file or a folder, and create the filepath if it doesn't exist.
-
--   `mkcp`
-
-Copy a file or a folder, and create the filepath if it doesn't exist.
-
-### Productivity
-
--   `pom <hours> <minutes> <duration=25>`
-
-Calculate number of pomodoro done for a specific time in hour(s) and minute(s).
-
-### Knowledge Management
-
--   `fm <map_path>`
-
-Open a freemind map with all output stream redirected to /dev/null
-
--   `fmind`
-
-List all my freemind mindmaps and allow to open the one you want.
-
-### Math
-
--   `calcul <operation>`
-
-Calculate a mathematical operation. For example: `calcul "2 * 3"`.
-
-### Internet
-
--   `tiny <url>`
-
-Use tinyurl to shorten the `<url>`.
-
--   `serve <port=8888>`
-
-Create a server using Python with specific port
-
-## Fun
-
-### Term displays
-
--   `matrix`
-
-Display... the matrix!
-
--   `pipes`
-
-Remember the OpenGL pipes screensaver on windows 9\*? The same in the terminal. [source](https://github.com/iiPlasma/dots/blob/master/bin/bin/pipes).
-
-### Term Colors
-
--   `colorblocks`
-
-Display the main terminal colors configured, in nice blocks. [source](https://github.com/iiPlasma/dots/blob/master/bin/bin/colorblocks).
-
--   `colorcards`
-
-Display all the terminal colors configured, in nice panes. [source](https://github.com/iiPlasma/dots/blob/master/bin/bin/colorcards).
+- `fwr` - pick worktrees (`Tab` picks several) and remove them, then prune stale entries. Works from inside a picked worktree (you end up in the main checkout). Worktrees with uncommitted changes are kept; the message shows the `--force` command.
+- `fdnf` - search dnf packages and install the selected ones (Fedora).
