@@ -1,7 +1,23 @@
-git/gitconfig
-tmux/tmux.conf
-*.rpm
 .history
-known_hosts
-gnupg/*
-!gnupg/.gpg-agent.conf
+# Only config and the public keys it names belong here; anything else in ssh/ stays out of git
+ssh/.ssh/*
+!ssh/.ssh/config
+!ssh/.ssh/*.pub
+
+# Machine-local files that land inside a package if stow ever folds a directory into a link to the repo
+zsh/.zsh/.zhistory
+zsh/.zsh/zshenv.local
+zsh/.zsh/aliases.local.zsh
+zsh/.zsh/.zcompdump*
+zsh/.zsh/.zcompcache/
+zsh/.zsh/.zsh_sessions/
+git/.config/git/local.gitconfig
+
+# Identities (name, email, signing key) stay on each machine, out of this public repo; see README "Git identities"
+git/.config/git/*.gitconfig
+
+# Private espanso snippets (personal details, work phrases); espanso loads every match/*.yml on its own
+espanso/.config/espanso/match/local.yml
+
+# Local maintenance notes: names employers, hosts and local-only files
+README.local.md
