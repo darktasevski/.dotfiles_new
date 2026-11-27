@@ -1,0 +1,31 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Show AWS only when a profile is chosen; ~/.aws/config's default region would otherwise appear on every prompt
+[aws]
+format = '(on [☁️  $profile]($style) )'
+
+# Icon only: showing the version runs `swift --version` on every prompt (~0.8 s in Swift projects)
+[swift]
+format = 'via [$symbol]($style)'
+
+# Counts for ahead/behind/diverged and stashes, not just the arrows
+[git_status]
+ahead = '⇡${count}'
+behind = '⇣${count}'
+diverged = '⇕⇡${ahead_count}⇣${behind_count}'
+stashed = '\$${count}'
+# Skip submodule status: with five plugin submodules it cost this repo's prompt 130-290 ms
+ignore_submodules = true
+
+# Exit code (or signal name) of a failed command
+[status]
+disabled = false
+symbol = '✖'
+format = '[$symbol$status( $signal_name)]($style) '
+
+# Always "orbstack" here, so it says nothing
+[docker_context]
+disabled = true
+
+[package]
+disabled = true
