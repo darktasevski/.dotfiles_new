@@ -1,0 +1,10 @@
+# Secret scan on every commit. This repo is public and Zed's settings UI writes API keys inline.
+# Each clone needs `pre-commit install` once (install.sh does it). Uses the gitleaks binary from Homebrew or dnf.
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        entry: gitleaks git --pre-commit --staged --redact --verbose
+        language: system
+        pass_filenames: false
