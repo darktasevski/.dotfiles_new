@@ -1,0 +1,156 @@
+[gpg]
+    format = ssh
+[gpg "ssh"]
+    allowedSignersFile = ~/.ssh/allowed_signers  # Lets git log verify SSH signatures
+[commit]
+    gpgsign = true
+    verbose = true
+[tag]
+    gpgsign = true
+    sort = version:refname
+[core]
+    editor = nvim
+    pager = delta
+    # Spotlight and backup tools touch ctime; ignoring it avoids needless index refreshes
+    trustctime = false
+    # Store filenames with accents (ø, ü) in the composed form other systems use, not macOS's decomposed one
+    precomposeunicode = true
+    untrackedCache = true
+    # No global fsmonitor: it starts a daemon per repo and slows small ones; big repos opt in with `git config core.fsmonitor true`
+[interactive]
+    diffFilter = delta --color-only  # Highlighted hunks in `git add -p`
+[delta]
+    navigate = true  # n / N jump between files
+[init]
+    defaultBranch = main
+[maintenance]
+    strategy = incremental  # For repos registered with `git maintenance register`
+[transfer]
+    fsckObjects = true  # Reject corrupt or malformed objects on fetch and receive
+[color "diff"]
+    meta = 11
+    frag = magenta bold
+    commit = cyan bold
+    old = red bold
+    new = green bold
+    whitespace = red reverse
+[color "branch"]
+    current = cyan reverse bold
+    local = yellow
+    remote = green
+    plain = white
+    dim = dim white
+[color "status"]
+    header = blue
+    added = green bold
+    changed = yellow bold
+    untracked = cyan
+[push]
+    default = current
+    autoSetupRemote = true
+    followTags = true
+    useForceIfIncludes = true  # --force-with-lease also refuses if you never saw the remote commits you'd overwrite
+    recurseSubmodules = on-demand
+[pull]
+    rebase = true
+[alias]
+    # Commit staged changes as a fixup of <commit> and squash them into it right away
+    fixup = "!f() { if ! git diff-files --quiet; then echo 'Unstaged changes detected. Please commit or stash first.'; exit 1; fi; COMMIT=$(git rev-parse \"$1\"); git commit --fixup=\"$COMMIT\" && git rebase -i --autosquash \"$COMMIT~1\"; }; f"
+
+    # Files changed on this branch since it left the main branch (override with GIT_REVIEW_BASE)
+    files = "!f() { base=${GIT_REVIEW_BASE:-$(git mainbranch)}; git diff --name-only $(git merge-base HEAD \"$base\"); }; f"
+    stat = "!f() { base=${GIT_REVIEW_BASE:-$(git mainbranch)}; git diff --stat $(git merge-base HEAD \"$base\"); }; f"
+    mainbranch = "!git symbolic-ref refs/remotes/origin/HEAD | sed 's@^refs/remotes/origin/@@'"
+    synced = "!git pull origin $(git mainbranch) --rebase"
+    # Rewrite this branch's own commits; the base stays where the branch left origin's main
+    squash = "!git rebase -v -i $(git merge-base HEAD origin/$(git mainbranch))"
+
+    com = commit --message
+    fap = fetch --all --prune
+    info = remote show origin
+    uncommit = reset --soft HEAD~1  # Keeps the changes staged
+    unstage = reset HEAD --
+    fix = commit --amend --no-edit
+    sta = stash
+    stashes = stash list
+
+    p = push
+    m = merge --no-ff
+    l = pull
+    c = clone --recursive
+    cm = switch master
+    cn = switch main
+    cdo = switch develop
+    cdv = switch dev
+    co = checkout
+    aa = add .
+    difw = diff --color-words
+    cb = "!f() { git switch -c \"$1\" 2> /dev/null || git switch \"$1\"; }; f"  # Switch, creating the branch if needed
+
+    lg = log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit
+
+    tags = tag -l
+    branches = branch -vv
+    remotes = remote -v
+    findbranch = "!f() { git branch -a --contains $1; }; f"
+    # Commits that added or removed the given text
+    fcommit = "!f() { git log --pretty=format:'%C(yellow)%h  %Cblue%ad  %Creset%s%Cgreen  [%cn] %Cred%d' --decorate --date=short -S\"$1\"; }; f"
+
+[merge]
+    tool = vscode
+    log = true  # Merge commit messages list the merged commits
+    conflictstyle = zdiff3
+    renormalize = true  # Apply .gitattributes line-ending rules while merging
+    autoStash = true
+[branch]
+    sort = -committerdate
+[rebase]
+    autoSquash = true
+    autoStash = true
+    updateRefs = true  # Stacked branches move along when you rebase the one below them
+    missingCommitsCheck = error  # A deleted line in an interactive rebase stops the rebase instead of dropping that commit
+[status]
+    showUntrackedFiles = all
+    short = true
+    branch = true
+    submoduleSummary = true
+[diff]
+    tool = vscode
+    algorithm = histogram
+    colorMoved = default
+    colorMovedWS = allow-indentation-change  # Re-indented code still counts as moved
+    submodule = log  # Submodule changes show as the list of commits they bring in
+[difftool]
+    prompt = false
+[rerere]
+    enabled = true  # Reuse recorded conflict resolutions
+    autoUpdate = true  # and stage the files they resolve
+# 1Password's signing program lives at a different path per OS (git-macos/ or git-linux/ package)
+[include]
+    path = ~/.config/git/os.gitconfig
+# Default identity; identities.gitconfig below overrides it per directory or remote
+[include]
+    path = ~/.config/git/personal.gitconfig
+[include]
+    path = ~/.config/git/local.gitconfig  # Machine-only overrides; not in the repo
+# Which identity a repo gets, by folder or by remote URL: includeIf rules in this local, untracked file.
+# Included last so its rules override personal.gitconfig; git skips it when it doesn't exist.
+[include]
+    path = ~/.config/git/identities.gitconfig
+[filter "lfs"]
+    required = true
+    clean = git-lfs clean -- %f
+    smudge = git-lfs smudge -- %f
+    process = git-lfs filter-process
+[credential "https://github.com"]
+    helper =
+    helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+    helper =
+    helper = !gh auth git-credential
+[url "git@ssh.bitbucket.org:"]
+    insteadOf = git@bitbucket.org:
+[fetch]
+    prune = true
+[help]
+    autocorrect = prompt

@@ -68,3 +68,6 @@ node_modules
 
 # Devdash config for each projects
 .devdash
+
+# Claude Code
+**/.claude/settings.local.json
