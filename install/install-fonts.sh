@@ -1,11 +1,10 @@
 #!/bin/bash
 
+# Personal fonts kept in ~/.fonts (not in this repo). Linux's fontconfig reads ~/.fonts itself; macOS needs a copy.
 if [[ -d "$FONTSDIR" ]]; then
-   if [[ "$(uname)" == "Linux" ]]; then
-		sudo cp -R "$FONTSDIR"/* /usr/share/fonts/
-		fc-cache -v
-	elif [[ "$(uname)" == "Darwin" ]]; then
-		# https://stackoverflow.com/a/33868938/7453363
-		sudo cp -R "$FONTSDIR"/* "$HOME"/Library/Fonts/
+	if [[ $OSTYPE == darwin* ]]; then
+		cp -R "$FONTSDIR"/* "$HOME"/Library/Fonts/
+	else
+		fc-cache -f
 	fi
 fi

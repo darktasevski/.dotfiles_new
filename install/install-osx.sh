@@ -1,46 +1,30 @@
 #!/bin/bash
 
-# Make sure everything under /usr/local belongs to the group admin; and
-# Make sure anyone from the group admin can write to anything under /usr/local.  This is not the greatest solution though.
-#    chgrp -R admin /usr/local
-#    chmod -R g+w /usr/local
-#    chgrp -R admin /Library/Caches/Homebrew
-#    chmod -R g+w /Library/Caches/Homebrew
-
-# This is a bit better one @see https://gist.github.com/irazasyed/7732946
-# sudo chown -R "$(whoami)" /usr/local/Homebrew
-# sudo mkdir -p /usr/local/sbin /usr/local/Frameworks
-# sudo chown -R "$(whoami)" /usr/local/sbin /usr/local/Frameworks
-# sudo install -d -o "$(whoami)" -g admin /usr/local/Frameworks
-
-if ! command -v brew >/dev/null; then
+if ! command -v brew >/dev/null && [[ ! -x /opt/homebrew/bin/brew ]]; then
 	/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
+# The Homebrew installer doesn't touch this script's PATH; the later steps (and install.sh's mise, rbenv and gh) need it
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
+# ssh/.ssh/config uses 1Password's Linux socket path on every OS; on macOS it points at the app's real socket
+mkdir -p "$HOME/.1password"
+ln -sfn "$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock" "$HOME/.1password/agent.sock"
 
 brew update
 brew upgrade
 
-if ! command -v volta >/dev/null; then
-	curl https://get.volta.sh | bash
-fi
-
-# if ! command -v yarn >/dev/null; then
-# 	curl -o- -L https://yarnpkg.com/install.sh | bash
-# fi
+# Homebrew won't load formulae from third-party taps until they are trusted; listing a tap in the Brewfile is that decision
+grep -E '^tap "' "$DOTFILES"/osx/Brewfile | cut -d'"' -f2 | xargs brew trust --tap
 
 brew bundle install --verbose --file="$DOTFILES"/osx/Brewfile
-
-if ! command -v zsh >/dev/null; then
-	brew install zsh
-fi
 
 # Remove outdated versions from the cellar.
 brew cleanup
 
-# Install rust
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-
-source "$HOME"/.cargo/env
+# Rust through rustup's own installer; --no-modify-path because shell/.config/shell/path.sh already puts ~/.cargo/bin on PATH
+if [[ ! -x "$HOME/.cargo/bin/rustup" ]]; then
+	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+fi
 
 # Save screenshots to the Pictures/Screenshots
 mkdir -p "$HOME"/Pictures/Screenshots
