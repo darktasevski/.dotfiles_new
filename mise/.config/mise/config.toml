@@ -1,0 +1,15 @@
+# Global tools; a project's mise.toml, .tool-versions or version files override these
+[tools]
+node = "24"
+yarn = "4"
+pnpm = "latest"
+terraform = "latest"
+# npm packages pinned exactly (they can run install scripts); upgrade on purpose: `mise outdated`, then `mise use -g npm:<pkg>@<version>`
+"npm:typescript-language-server" = "6.1.0"
+"npm:codeburn" = "0.9.28"
+
+[settings]
+# Read .nvmrc, .node-version and package.json "packageManager" the way nvm and corepack do.
+idiomatic_version_file_enable_tools = ["node", "yarn", "pnpm"]
+# rbenv owns Ruby (projects like sentry-cocoa call it directly); a mise ruby shim would loop with rbenv's "system" fallback
+disable_tools = ["ruby"]
