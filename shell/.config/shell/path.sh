@@ -1,4 +1,5 @@
 # Homebrew, tool shims and user bins; sourced by ~/.zshenv, ~/.zsh/.zprofile, ~/.profile and ~/.bashrc. POSIX sh only.
+# shellcheck shell=sh
 
 # Moves a folder to the front of PATH, removing any earlier copy. Re-sourcing (nested bash, .zprofile after
 # path_helper) then reorders instead of piling up duplicates; bash has no zsh-style `typeset -U` to do it.
