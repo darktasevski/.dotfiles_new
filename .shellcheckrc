@@ -1,0 +1,2 @@
+# Resolve "# shellcheck source=" paths from the checked file's folder (shell/.bashrc -> shell/.config/shell/path.sh)
+source-path=SCRIPTDIR

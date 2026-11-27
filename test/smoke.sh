@@ -81,6 +81,7 @@ check "functions (wt, fwr, extract, _cached_init)" zsh -f "$tmp/probe.zsh" "$rep
 
 # path.sh: no empty entry (it means the current directory), even from an empty PATH or one holding only a folder it
 # moves; sourcing twice changes nothing
+# shellcheck disable=SC2329 # called through check
 path_probe() {
 	local start out again
 	for start in "" /opt/homebrew/sbin "$HOME/.local/bin:/usr/bin:/bin:$HOME/.local/bin"; do
@@ -96,6 +97,7 @@ check "path.sh" path_probe
 
 # install-signers: inline keys and .pub paths are listed; a private-key path lists its .pub, never the key itself;
 # a missing key file is skipped
+# shellcheck disable=SC2329,SC2088 # called through check; the literal ~ is the input under test
 signers_probe() {
 	local home=$tmp/signers-home
 	mkdir -p "$home/.config/git" "$home/.ssh"
