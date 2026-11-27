@@ -1,2 +1,4 @@
 # Resolve "# shellcheck source=" paths from the checked file's folder (shell/.bashrc -> shell/.config/shell/path.sh)
 source-path=SCRIPTDIR
+# shellcheck can't parse zsh and stops at a zsh shebang (SC1071); test/smoke.sh checks the zsh files with zsh -n
+disable=SC1071

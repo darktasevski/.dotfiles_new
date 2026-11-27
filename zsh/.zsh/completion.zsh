@@ -1,3 +1,4 @@
+#!/bin/zsh
 # zstyle pattern: :completion:<function>:<completer>:<command>:<argument>:<tag>
 
 # Homebrew-installed completions (gh, rg, git, ...); (N) drops the folder where Homebrew is absent
