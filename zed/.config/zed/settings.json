@@ -1,0 +1,96 @@
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run `zed: open default settings` from the
+// command palette (cmd-shift-p / ctrl-shift-p)
+{
+  "diff_view_style": "split",
+  "edit_predictions": {
+    "provider": "zed"
+  },
+  "outline_panel": {},
+  "collaboration_panel": {},
+  "git_panel": {
+    "dock": "left"
+  },
+  "proxy": "",
+  "agent": {
+    "threads_sidebar": {
+      "position": "right"
+    },
+    "dock": "right",
+    "favorite_models": [],
+    "model_parameters": []
+  },
+  "project_panel": {
+    "dock": "left"
+  },
+  "context_servers": {
+    // Keys come from 1Password at launch: `op run` resolves the op:// references in env.
+    // Versions are pinned: these servers hold API keys, so an upgrade is a deliberate edit, not whatever npm has today.
+    "context7": {
+      "command": "op",
+      "args": ["run", "--", "npx", "-y", "@upstash/context7-mcp@4.9.1"],
+      "env": { "CONTEXT7_API_KEY": "op://Private/CONTEXT7_API_KEY/credential" }
+    },
+    "kagi": {
+      "command": "op",
+      "args": ["run", "--", "npx", "-y", "kagi-mcp-server@0.0.31"],
+      "env": {
+        "KAGI_API_KEY": "op://Private/KAGI_API_KEY/credential",
+        "KAGI_SUMMARIZER_ENGINE": "cecil"
+      }
+    },
+    // The extension versions of these servers would need the keys inline
+    "mcp-server-context7": { "enabled": false },
+    "kagimcp": { "enabled": false }
+  },
+  "icon_theme": {
+    "mode": "dark",
+    "light": "Material Icon Theme",
+    "dark": "Material Icon Theme"
+  },
+  "terminal": {
+    "env": {},
+    "font_family": "Hack Nerd Font",
+  },
+  "minimap": {
+    "show": "auto",
+  },
+  "autosave": "on_focus_change",
+  "buffer_font_fallbacks": ["JetBrains Mono", "Inconsolata"],
+  "buffer_font_family": "PragmataPro Mono Liga",
+  "file_types": {
+    "ini": [".swiftformat"],
+    "json": ["*.xcstrings"],
+  },
+  "agent_servers": {
+    "github-copilot-cli": {
+      "type": "registry",
+    },
+    // Uses your claude through CLAUDE_CODE_EXECUTABLE, exported in ~/.zsh/zshenv.local; Zed reads the login environment at launch
+    "claude-acp": {
+      "type": "registry",
+    },
+    "codex-acp": {
+      "type": "registry",
+    },
+    "cursor": {
+      "default_config_options": {
+        "model": "default[]"
+      },
+      "type": "registry",
+    },
+  },
+  "base_keymap": "VSCode",
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "theme": {
+    "mode": "dark",
+    "light": "One Light",
+    "dark": "One Dark Pro",
+  },
+}
