@@ -1,0 +1,25 @@
+# Follows the macOS appearance setting
+theme = light:Light Owl,dark:Night Owl
+
+font-family = Hack Nerd Font Mono
+
+window-padding-x = 8
+mouse-hide-while-typing = true
+# Selecting text copies it to the clipboard, as on Linux
+copy-on-select = clipboard
+# Reopen tabs and splits after quitting, whatever macOS's own window-restore setting says
+window-save-state = always
+
+# Over ssh: send TERM=xterm-256color, and install Ghostty's terminfo on the host the first time
+shell-integration-features = ssh-env,ssh-terminfo
+
+# macOS notification when a command of 10s or longer finishes in a tab you're not looking at
+notify-on-command-finish = unfocused
+notify-on-command-finish-action = no-bell,notify
+notify-on-command-finish-after = 10s
+
+# Drop-down terminal from any app; needs Accessibility permission for Ghostty
+keybind = global:ctrl+grave_accent=toggle_quick_terminal
+
+# Left Option sends Alt (fzf Alt-C, word jumps); right Option still types special characters like ø
+macos-option-as-alt = left
