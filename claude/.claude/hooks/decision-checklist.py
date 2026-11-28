@@ -40,9 +40,12 @@ Decision checklist (the /ideal procedure, run at the point of decision):
 (path + symbol, doc section, command output), or is marked "open: <why it cannot be \
 checked here>". Do not characterize a file, doc, or plan you have not read this session. \
 That includes the premise under the advantage that puts your recommendation ahead: \
-trace what must happen for it to pay off, and check each link the code can answer.
-(b) Ideal: is the uncompromised end state ("if time and labor were no object") one of \
-the options? If not, add it, first.
+trace what must happen for it to pay off, and check each link the code can answer. \
+It also includes what each option changes: read every component it edits, removes, or \
+merges for what triggers it, who consumes it, its timing, and why it is separate.
+(b) Ideal: derive the uncompromised end state ("if time and labor were no object") from \
+the problem; if no option is it, add it, first. Calling an option the ideal or the \
+recommendation is a claim that needs (a) like any other.
 (c) Framing: did the options come from the problem, or from a brief's, plan's, or the \
 question's own framing? An option set you were handed is a hypothesis, not the space.
 (d) Compromises: name each other option as a compromise against the ideal: what it \
