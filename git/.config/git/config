@@ -71,6 +71,7 @@
     uncommit = reset --soft HEAD~1  # Keeps the changes staged
     unstage = reset HEAD --
     fix = commit --amend --no-edit
+    st = status
     sta = stash
     stashes = stash list
 

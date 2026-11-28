@@ -67,7 +67,7 @@ These already exist and save real time, but shell history shows them rarely or n
 |:--|:--|:--|
 | `git cb <branch>` | Start or switch to a branch | Switches if it exists, creates it if not. |
 | `git cn` / `git cm` / `git cdo` / `git cdv` | Back to main / master / develop / dev | Shorter than `git switch main`. |
-| `git status` | Check what's changed | Already short, with branch and ahead/behind (`status.short`). |
+| `git st` | Check what's changed | `git status`, already short with branch and ahead/behind (`status.short`, `status.branch`). |
 | `git aa` | Stage everything in the current directory | `git add .` |
 | `git com "<msg>"` | Commit | `commit --message`. A plain `git commit` opens the editor with the diff below the message (`commit.verbose`). |
 | `git fix` | Add staged changes to the last commit, same message | `commit --amend --no-edit`. Only before pushing, or follow with a force-push. |
