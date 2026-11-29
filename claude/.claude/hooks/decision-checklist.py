@@ -43,10 +43,13 @@ That includes the premise under the advantage that puts your recommendation ahea
 trace what must happen for it to pay off, and check each link the code can answer. \
 It also includes what each option changes: read every component it edits, removes, or \
 merges for what triggers it, who consumes it, its timing, and why it is separate. \
-And the target repository's enforcement: read the pre-commit/CI gates whose scan paths \
-cover what an option touches and the accepted ADRs for the area. An option a gate \
-forbids with no carve-out is dropped; one that breaks an accepted ADR is offered as a \
-proposal to amend it, never as an ordinary choice.
+For an option that changes code, config, schema, or a documented contract, it includes \
+the target repository's enforcement: the blocking gates and accepted ADRs that its own \
+gate catalog, ADR index, or hook config ties to what the option touches, read as they \
+stand on the integration branch, as evidence and never run. An option a gate forbids \
+outright is dropped and named in the question with that gate; one that breaks an \
+accepted ADR is put as a proposal to amend it, never as an ordinary choice; if none \
+survives, ask about the conflict itself. Details: ideal step 2.
 (b) Ideal: derive the uncompromised end state ("if time and labor were no object") from \
 the problem; if no option is it, add it, first. Calling an option the ideal or the \
 recommendation is a claim that needs (a) like any other.
