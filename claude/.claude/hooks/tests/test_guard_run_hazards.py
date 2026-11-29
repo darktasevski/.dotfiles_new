@@ -12,12 +12,13 @@ import sys
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "guard-run-hazards.py")
 
 
-def decision(command, background=False):
+def decision(command, background=False, runtime="claude"):
     tool_input = {"command": command}
-    if background:
+    if background and runtime == "claude":
         tool_input["run_in_background"] = True
     payload = json.dumps({"tool_name": "Bash", "tool_input": tool_input})
-    out = subprocess.run([sys.executable, HOOK], input=payload, capture_output=True, text=True).stdout
+    args = [sys.executable, HOOK] + (["--runtime", "codex"] if runtime == "codex" else [])
+    out = subprocess.run(args, input=payload, capture_output=True, text=True).stdout
     if not out.strip():
         return "allow"
     return json.loads(out)["hookSpecificOutput"]["permissionDecision"]
@@ -40,6 +41,7 @@ DENY = [
     ("cargo test piped to head", "cd core && cargo test -p shared_core | head -100", False),
     ("xcodebuild test piped to tail", "xcodebuild -scheme Main test | tail", False),
     ("backgrounded verification still piped", "./scripts/test-rust.sh | tail -5", True),
+    ("python test file piped", "python3 -I tests/test_guard_run_hazards.py | tail -3", False),
 ]
 
 ALLOW = [
@@ -57,27 +59,50 @@ ALLOW = [
     ("non-verification pipe", "git diff --stat | tail -5", False),
     ("test script without a pipe", "./scripts/find-tests.sh Reader", False),
     ("cargo build piped", "cargo build 2>&1 | tail", False),
+    ("test-script name inside a printf argument", "printf '%s' 'run ./scripts/test-ios.sh' | python3 parse.py | cut -c1-90", False),
+    ("grep for a test-script name", "git log --oneline | grep test-ios.sh", False),
 ]
+
+
+# Codex passes no background flag and does not kill a long command, so only the
+# shell-timeout form of the commit rule applies there.
+CODEX_ALLOW = [
+    ("foreground commit", 'git commit -m "fix: x"'),
+    ("foreground commit after add", "git add a.swift && git commit -F msg.txt"),
+    ("commit with a heredoc message", "git commit -F - <<'EOF'\nfix: x\nEOF"),
+]
+FOREGROUND_COMMIT_CASES = {name for name, _ in CODEX_ALLOW} | {
+    "foreground commit with -C", "foreground commit with a heredoc message"}
+
+
+def expectations():
+    """(runtime, name, command, background, expected) for every case."""
+    for name, command, background in DENY:
+        yield "claude", name, command, background, "deny"
+        if name not in FOREGROUND_COMMIT_CASES:
+            yield "codex", name, command, background, "deny"
+    for name, command, background in ALLOW:
+        yield "claude", name, command, background, "allow"
+        if not background:
+            yield "codex", name, command, background, "allow"
+    for name, command in CODEX_ALLOW:
+        yield "codex", name, command, False, "allow"
 
 
 def main():
     failures = 0
-    for name, command, background in DENY:
-        got = decision(command, background)
-        if got != "deny":
+    cases = list(expectations())
+    for runtime, name, command, background, expected in cases:
+        got = decision(command, background, runtime)
+        if got != expected:
             failures += 1
-            print(f"FAIL deny  [{name}] got {got}: {command!r}")
-    for name, command, background in ALLOW:
-        got = decision(command, background)
-        if got != "allow":
-            failures += 1
-            print(f"FAIL allow [{name}] got {got}: {command!r}")
+            print(f"FAIL {runtime} {expected:5} [{name}] got {got}: {command!r}")
     # A malformed payload must fail open.
     out = subprocess.run([sys.executable, HOOK], input="not json", capture_output=True, text=True).stdout
     if out.strip():
         failures += 1
         print("FAIL malformed payload produced output")
-    total = len(DENY) + len(ALLOW) + 1
+    total = len(cases) + 1
     print(f"{total - failures}/{total} passed")
     sys.exit(1 if failures else 0)
 

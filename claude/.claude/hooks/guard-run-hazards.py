@@ -13,6 +13,11 @@
    A pipeline reports its last command's status, so a failed suite exits 0 and
    is announced as passing.
 
+Codex runs this with `--runtime codex`. Codex keeps a long command running and
+hands back a session to poll, so a foreground commit is not killed there, and its
+hook input carries no background flag: only the shell `timeout` form of rule 1
+applies.
+
 Exit 0 with no output = allow. Exit 0 with a permissionDecision = surface it.
 Any internal error is allowed through: a broken guard must never wedge a shell.
 """
@@ -31,12 +36,8 @@ BUILD_OR_TEST_PROCESS = re.compile(
     r"simctl|swift-frontend|swift-build|swift-test|cargo|rustc|mutation-probe",
     re.IGNORECASE,
 )
-VERIFICATION_RUN = re.compile(
-    r"(?:^|/)(?:test[-_][\w-]*|check[-_][\w-]*|lint|smoke|mutation-probe)\.(?:sh|py)\b|"
-    r"\bxcodebuild\b.*\b(?:test|build-for-testing|test-without-building)\b|"
-    r"\b(?:cargo|swift)\s+(?:test|nextest|clippy)\b|"
-    r"\b(?:pytest|ctest|go\s+test|npm\s+(?:run\s+)?test|pnpm\s+(?:run\s+)?test)\b"
-)
+VERIFICATION_SCRIPT = re.compile(r"^(?:test[-_][\w-]*|check[-_][\w-]*|lint|smoke|mutation-probe)\.(?:sh|py)$")
+INTERPRETERS = {"python", "python3", "bash", "sh", "zsh", "node"}
 TRIMMING_STAGE = {"tail", "head", "grep", "egrep", "rg", "sed", "awk", "cut"}
 
 
@@ -115,17 +116,21 @@ def shell_timeout_wraps_commit(tokens):
     return git_subcommand(strip_prefixes(rest)) == "commit"
 
 
-def foreground_commit(stages_list, background):
+def foreground_commit(stages_list, background, runtime):
     for stages in stages_list:
         for tokens in stages:
             if shell_timeout_wraps_commit(tokens):
+                instead = (
+                    "let it run to completion, polling its session"
+                    if runtime == "codex" else "run the commit with run_in_background"
+                )
                 return (
                     "Blocked: a shell timeout wraps `git commit`. Never put a timeout on a "
                     "commit: gates run for minutes and signing happens last, so a kill strands "
-                    "the staged edits. Drop the `timeout` and run the commit with "
-                    "run_in_background, then confirm it with `git log -1`."
+                    f"the staged edits. Drop the `timeout`, {instead}, then confirm it with "
+                    "`git log -1`."
                 )
-            if git_subcommand(tokens) == "commit" and not background:
+            if runtime == "claude" and git_subcommand(tokens) == "commit" and not background:
                 return (
                     "Blocked: `git commit` in the foreground. The Bash tool kills a foreground "
                     "call at its timeout, and a kill mid-gate strands staged edits in "
@@ -170,6 +175,29 @@ def substituted_pgrep_kill(command_line):
     return None
 
 
+def is_verification(tokens):
+    """Judged by the program (or an interpreter's script), never by argument text."""
+    program = os.path.basename(tokens[0])
+    script = program
+    if program in INTERPRETERS or re.match(r"^python3\.\d+$", program):
+        operands = [token for token in tokens[1:] if not token.startswith("-")]
+        script = os.path.basename(operands[0]) if operands else ""
+    if VERIFICATION_SCRIPT.match(script):
+        return True
+    rest = tokens[1:]
+    if program == "xcodebuild":
+        return bool({"test", "build-for-testing", "test-without-building"} & set(rest))
+    if program in {"cargo", "swift"}:
+        return bool(rest) and rest[0] in {"test", "nextest", "clippy"}
+    if program in {"pytest", "ctest"}:
+        return True
+    if program == "go":
+        return bool(rest) and rest[0] == "test"
+    if program in {"npm", "pnpm", "yarn"}:
+        return "test" in rest[:2]
+    return False
+
+
 def masked_verification(stages_list, command_line):
     if re.search(r"\bpipefail\b|PIPESTATUS|pipestatus", command_line):
         return None
@@ -177,7 +205,7 @@ def masked_verification(stages_list, command_line):
         if len(stages) < 2:
             continue
         for index, tokens in enumerate(stages[:-1]):
-            if not VERIFICATION_RUN.search(" ".join(tokens)):
+            if not is_verification(tokens):
                 continue
             later = {os.path.basename(stage[0]) for stage in stages[index + 1:]}
             trimming = sorted(later & TRIMMING_STAGE)
@@ -202,10 +230,11 @@ def main():
     if not isinstance(command_line, str):
         return
     background = bool(tool_input.get("run_in_background"))
+    runtime = "codex" if sys.argv[1:] == ["--runtime", "codex"] else "claude"
 
     stages_list = pipelines(command_line)
     reason = (
-        foreground_commit(stages_list, background)
+        foreground_commit(stages_list, background, runtime)
         or name_matched_kill(stages_list)
         or substituted_pgrep_kill(command_line)
         or masked_verification(stages_list, command_line)

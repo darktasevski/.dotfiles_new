@@ -18,7 +18,7 @@ My shell, git and machine setup for macOS, plus a Fedora installer. On other Lin
 | `espanso/` | espanso text-expansion config and snippets (`match/*.yml`), shared by macOS and Linux (Fedora doesn't package espanso; install it by hand). Private snippets go in the git-ignored `match/local.yml`, which espanso loads like any other match file | `~/.config/espanso/*` |
 | `zed/` | Zed settings; MCP server keys come from 1Password via `op run`, and the MCP servers are pinned to exact versions | `~/.config/zed/settings.json` |
 | `starship/` | Prompt config | `~/.config/starship.toml` |
-| `claude/` | Claude Code hooks: `guard-git-discard.py` denies git commands that would discard uncommitted edits and asks before a force-push, remote branch delete, force-deleting a branch with unmerged commits or dropping a stash; `guard-run-hazards.py` denies a foreground `git commit`, a name-matched kill of build or test runs, and a verification run piped into `tail`/`head`/`grep` without `pipefail`; plus `guard-gh-issue-writes.py`, `decision-checklist.py` and their tests (`python3 ~/.claude/hooks/tests/<test>.py`). The hooks are wired in each profile's `settings.json` (`~/.claude` and any other profile's), which is not tracked | `~/.claude/hooks/*` |
+| `claude/` | Claude Code hooks: `guard-git-discard.py` denies git commands that would discard uncommitted edits and asks before a force-push, remote branch delete, force-deleting a branch with unmerged commits or dropping a stash; `guard-run-hazards.py` (Claude Code and Codex) denies a foreground `git commit`, a name-matched kill of build or test runs, and a verification run piped into `tail`/`head`/`grep` without `pipefail`; plus `guard-gh-issue-writes.py`, `decision-checklist.py` and their tests (`python3 ~/.claude/hooks/tests/<test>.py`). The hooks are wired in each profile's `settings.json` (`~/.claude` and any other profile's), which is not tracked | `~/.claude/hooks/*` |
 
 Everything else is used in place:
 
@@ -76,6 +76,14 @@ Stow links the `claude/` hooks into `~/.claude/hooks`, but Claude Code runs only
 ```
 
 Check they fire: in a session, `git -C <a repo with uncommitted edits> checkout -f <its branch>` should come back blocked.
+
+Codex runs `guard-run-hazards.py` too, from the same stowed file, with `--runtime codex`: Codex keeps a long command running instead of killing it and passes no background flag, so there the commit rule blocks only a shell `timeout` around `git commit`. `~/.codex/hooks.json` isn't tracked; add this entry to its `^Bash$` matcher's `hooks` list (with `hooks = true` under `[features]` in `~/.codex/config.toml`):
+
+```json
+{"type": "command", "command": "/usr/bin/python3 \"$HOME/.claude/hooks/guard-run-hazards.py\" --runtime codex", "timeout": 10, "statusMessage": "Checking for run hazards"}
+```
+
+Codex runs a new hook only once it's trusted: approve it at the "Hooks need review" prompt on the next start, or in `/hooks`.
 
 ## Day to day
 
