@@ -42,7 +42,11 @@ checked here>". Do not characterize a file, doc, or plan you have not read this 
 That includes the premise under the advantage that puts your recommendation ahead: \
 trace what must happen for it to pay off, and check each link the code can answer. \
 It also includes what each option changes: read every component it edits, removes, or \
-merges for what triggers it, who consumes it, its timing, and why it is separate.
+merges for what triggers it, who consumes it, its timing, and why it is separate. \
+And the target repository's enforcement: read the pre-commit/CI gates whose scan paths \
+cover what an option touches and the accepted ADRs for the area. An option a gate \
+forbids with no carve-out is dropped; one that breaks an accepted ADR is offered as a \
+proposal to amend it, never as an ordinary choice.
 (b) Ideal: derive the uncompromised end state ("if time and labor were no object") from \
 the problem; if no option is it, add it, first. Calling an option the ideal or the \
 recommendation is a claim that needs (a) like any other.
