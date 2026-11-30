@@ -8,6 +8,7 @@ repo=$PWD
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
+skipped=()
 
 check() { # check <label> <command...>
 	if "${@:2}" >"$tmp/out" 2>&1; then
@@ -19,19 +20,28 @@ check() { # check <label> <command...>
 	fi
 }
 
+need() { # need <tool> <label>: true if <tool> is on PATH, otherwise reports <label> as skipped
+	command -v "$1" >/dev/null && return
+	echo "skip $2 ($1 not found)"
+	skipped+=("$2")
+	return 1
+}
+
 zsh_files=(zsh/.zshenv zsh/.zsh/.zshenv zsh/.zsh/.zprofile zsh/.zsh/.zshrc zsh/.zsh/*.zsh)
 sh_files=(install.sh install/*.sh shell/.profile shell/.bashrc shell/.config/shell/path.sh)
 
 check "zsh syntax" zsh -n "${zsh_files[@]}"
 check "sh syntax" bash -n "${sh_files[@]}"
-if command -v shellcheck >/dev/null; then
+if need shellcheck "shellcheck"; then
 	check "shellcheck" shellcheck -s bash -e SC1090,SC1091 "${sh_files[@]}"
 fi
 
-# Function probes run in zsh -f with the repo's function files and a stubbed fzf
+# Function probes run in zsh -f with the repo's function files and a stubbed fzf. One check per line: errexit
+# ignores a failure anywhere in an && list but its last command.
+need compress ".Z extract" && have_compress=1 || have_compress=0
 cat >"$tmp/probe.zsh" <<'EOF'
 set -e
-repo=$1 tmp=$2
+repo=$1 tmp=$2 have_compress=$3
 source $repo/zsh/.zsh/scripts.zsh
 source $repo/zsh/.zsh/scripts_fzf.zsh
 root="$tmp/with space" # paths with spaces must survive every helper
@@ -56,11 +66,18 @@ fwr >/dev/null 2>&1
 [[ ! -e $root/main-one && ! -e $root/main-two ]]
 
 # extract: upper-case names, tar compression, and .Z (upper case in the pattern list never matches)
-mkdir -p $tmp/ex && cd $tmp/ex && print hi >a.txt
-zip -q A.ZIP a.txt && tar czf b.tar.gz a.txt && rm a.txt
-extract A.ZIP >/dev/null && [[ -f a.txt ]] && rm a.txt
-extract b.tar.gz >/dev/null && [[ -f a.txt ]]
-if (( $+commands[compress] )); then
+mkdir -p $tmp/ex
+cd $tmp/ex
+print hi >a.txt
+zip -q A.ZIP a.txt
+tar czf b.tar.gz a.txt
+rm a.txt
+extract A.ZIP >/dev/null
+[[ -f a.txt ]]
+rm a.txt
+extract b.tar.gz >/dev/null
+[[ -f a.txt ]]
+if (( have_compress )); then
 	compress -f a.txt # -f: compress skips files that would grow, and a.txt does
 	extract a.txt.Z >/dev/null
 	[[ -f a.txt ]]
@@ -69,7 +86,9 @@ fi
 # _cached_init: a failing tool leaves no cache, and works once the tool does
 XDG_CACHE_HOME=$tmp/cache
 eval "$(sed -n '/^_cached_init() {/,/^}/p' $repo/zsh/.zsh/.zshrc)"
-mkdir -p $tmp/bin && print '#!/bin/sh\nexit 1' >$tmp/bin/flaky && chmod +x $tmp/bin/flaky
+mkdir -p $tmp/bin
+print '#!/bin/sh\nexit 1' >$tmp/bin/flaky
+chmod +x $tmp/bin/flaky
 path=($tmp/bin $path)
 if _cached_init flaky flaky init; then exit 1; fi
 [[ ! -e $tmp/cache/zsh/init-flaky.zsh ]]
@@ -77,7 +96,7 @@ print '#!/bin/sh\necho flaky_ok=1' >$tmp/bin/flaky
 _cached_init flaky flaky init
 (( flaky_ok ))
 EOF
-check "functions (wt, fwr, extract, _cached_init)" zsh -f "$tmp/probe.zsh" "$repo" "$tmp"
+check "functions (wt, fwr, extract, _cached_init)" zsh -f "$tmp/probe.zsh" "$repo" "$tmp" "$have_compress"
 
 # path.sh: no empty entry (it means the current directory), even from an empty PATH or one holding only a folder it
 # moves; sourcing twice changes nothing
@@ -118,11 +137,16 @@ signers_probe() {
 }
 check "install-signers" signers_probe
 
-if command -v stow >/dev/null; then
+if need stow "stow dry run"; then
 	[[ $OSTYPE == darwin* ]] && os_git=git-macos || os_git=git-linux
 	check "stow dry run" stow -n --restow shell zsh git ghostty mise ssh espanso zed starship claude "$os_git"
 fi
 
 echo
-((failures == 0)) && echo "All checks passed" || echo "$failures check(s) failed"
+if ((failures)); then summary="$failures check(s) failed"; else summary="All checks passed"; fi
+if ((${#skipped[@]})); then
+	printf -v names '%s, ' "${skipped[@]}"
+	summary+=", ${#skipped[@]} skipped (${names%, })"
+fi
+echo "$summary"
 exit $((failures > 0))
