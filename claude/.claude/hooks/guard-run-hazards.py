@@ -18,11 +18,10 @@ hands back a session to poll, so a foreground commit is not killed there, and it
 hook input carries no background flag: only the shell `timeout` form of rule 1
 applies.
 
-Cursor runs this too, from ~/.claude/settings.json. Its Shell tool has no
-`run_in_background`, and the `block_until_ms: 0` that backgrounds a call never
-reaches the hook: Cursor sends a top-level `cursor_version`, and a `timeout` in
-tool_input only when the call blocks. A Cursor call with no `timeout` therefore
-counts as background.
+Cursor runs this too, from ~/.claude/settings.json, and is recognized by the
+top-level `cursor_version` in its hook input. Its Shell tool moves a call that
+outlives its wait to the background instead of killing it, so as with Codex only
+the shell `timeout` form of rule 1 applies.
 
 Exit 0 with no output = allow. Exit 0 with a permissionDecision = surface it.
 Any internal error is allowed through: a broken guard must never wedge a shell.
@@ -126,10 +125,10 @@ def foreground_commit(stages_list, background, runtime):
     for stages in stages_list:
         for tokens in stages:
             if shell_timeout_wraps_commit(tokens):
-                instead = (
-                    "let it run to completion, polling its session"
-                    if runtime == "codex" else "run the commit with run_in_background"
-                )
+                instead = {
+                    "codex": "let it run to completion, polling its session",
+                    "cursor": "let it run to completion",
+                }.get(runtime, "run the commit with run_in_background")
                 return (
                     "Blocked: a shell timeout wraps `git commit`. Never put a timeout on a "
                     "commit: gates run for minutes and signing happens last, so a kill strands "
@@ -141,9 +140,8 @@ def foreground_commit(stages_list, background, runtime):
                     "Blocked: `git commit` in the foreground. The Bash tool kills a foreground "
                     "call at its timeout, and a kill mid-gate strands staged edits in "
                     "pre-commit's stash and can leave signing unanswered. Re-issue the same "
-                    "command with run_in_background: true (Cursor: block_until_ms: 0), wait "
-                    "for its notification, and confirm with `git log -1`. Make no edits while "
-                    "it runs."
+                    "command with run_in_background: true, wait for its notification, and "
+                    "confirm with `git log -1`. Make no edits while it runs."
                 )
     return None
 
@@ -236,11 +234,13 @@ def main():
     command_line = tool_input.get("command")
     if not isinstance(command_line, str):
         return
-    # See the Cursor paragraph in the module docstring.
-    background = bool(tool_input.get("run_in_background")) or (
-        "cursor_version" in payload and not tool_input.get("timeout")
-    )
-    runtime = "codex" if sys.argv[1:] == ["--runtime", "codex"] else "claude"
+    background = bool(tool_input.get("run_in_background"))
+    if sys.argv[1:] == ["--runtime", "codex"]:
+        runtime = "codex"
+    elif "cursor_version" in payload:
+        runtime = "cursor"
+    else:
+        runtime = "claude"
 
     stages_list = pipelines(command_line)
     reason = (

@@ -72,14 +72,15 @@ ALLOW = [
 ]
 
 
-# Codex passes no background flag and does not kill a long command, so only the
-# shell-timeout form of the commit rule applies there.
-CODEX_ALLOW = [
+# Codex and Cursor do not kill a long command (Codex hands back a session, Cursor
+# moves it to the background), so only the shell-timeout form of the commit rule
+# applies there.
+NON_KILLING_ALLOW = [
     ("foreground commit", 'git commit -m "fix: x"'),
     ("foreground commit after add", "git add a.swift && git commit -F msg.txt"),
     ("commit with a heredoc message", "git commit -F - <<'EOF'\nfix: x\nEOF"),
 ]
-FOREGROUND_COMMIT_CASES = {name for name, _ in CODEX_ALLOW} | {
+FOREGROUND_COMMIT_CASES = {name for name, _ in NON_KILLING_ALLOW} | {
     "foreground commit with -C", "foreground commit with a heredoc message"}
 
 
@@ -87,15 +88,16 @@ def expectations():
     """(runtime, name, command, background, expected) for every case."""
     for name, command, background in DENY:
         yield "claude", name, command, background, "deny"
-        yield "cursor", name, command, background, "deny"
         if name not in FOREGROUND_COMMIT_CASES:
+            yield "cursor", name, command, background, "deny"
             yield "codex", name, command, background, "deny"
     for name, command, background in ALLOW:
         yield "claude", name, command, background, "allow"
         yield "cursor", name, command, background, "allow"
         if not background:
             yield "codex", name, command, background, "allow"
-    for name, command in CODEX_ALLOW:
+    for name, command in NON_KILLING_ALLOW:
+        yield "cursor", name, command, False, "allow"
         yield "codex", name, command, False, "allow"
 
 
