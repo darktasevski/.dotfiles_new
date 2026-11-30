@@ -13,10 +13,18 @@ HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "guard-run
 
 
 def decision(command, background=False, runtime="claude"):
-    tool_input = {"command": command}
-    if background and runtime == "claude":
-        tool_input["run_in_background"] = True
-    payload = json.dumps({"tool_name": "Bash", "tool_input": tool_input})
+    if runtime == "cursor":
+        # Shape captured from Cursor's hook log: `timeout` is sent only for a blocking call.
+        tool_input = {"command": command, "cwd": ""}
+        if not background:
+            tool_input["timeout"] = 30000
+        payload = json.dumps({"tool_name": "Shell", "tool_input": tool_input,
+                              "hook_event_name": "preToolUse", "cursor_version": "3.32.4"})
+    else:
+        tool_input = {"command": command}
+        if background and runtime == "claude":
+            tool_input["run_in_background"] = True
+        payload = json.dumps({"tool_name": "Bash", "tool_input": tool_input})
     args = [sys.executable, HOOK] + (["--runtime", "codex"] if runtime == "codex" else [])
     out = subprocess.run(args, input=payload, capture_output=True, text=True).stdout
     if not out.strip():
@@ -79,10 +87,12 @@ def expectations():
     """(runtime, name, command, background, expected) for every case."""
     for name, command, background in DENY:
         yield "claude", name, command, background, "deny"
+        yield "cursor", name, command, background, "deny"
         if name not in FOREGROUND_COMMIT_CASES:
             yield "codex", name, command, background, "deny"
     for name, command, background in ALLOW:
         yield "claude", name, command, background, "allow"
+        yield "cursor", name, command, background, "allow"
         if not background:
             yield "codex", name, command, background, "allow"
     for name, command in CODEX_ALLOW:
