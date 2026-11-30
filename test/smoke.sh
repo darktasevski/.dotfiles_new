@@ -36,9 +36,9 @@ if need shellcheck "shellcheck"; then
 	check "shellcheck" shellcheck -s bash -e SC1090,SC1091 "${sh_files[@]}"
 fi
 
+need compress ".Z extract" && have_compress=1 || have_compress=0
 # Function probes run in zsh -f with the repo's function files and a stubbed fzf. One check per line: errexit
 # ignores a failure anywhere in an && list but its last command.
-need compress ".Z extract" && have_compress=1 || have_compress=0
 cat >"$tmp/probe.zsh" <<'EOF'
 set -e
 repo=$1 tmp=$2 have_compress=$3
