@@ -71,9 +71,21 @@ Stow links the `claude/` hooks into `~/.claude/hooks`, but Claude Code runs only
         {"type": "command", "command": "python3 \"$HOME/.claude/hooks/decision-checklist.py\" --mode deny", "timeout": 10, "statusMessage": "Running the decision checklist..."}
       ]
     }
+  ],
+  "PreSkillShellCommand": [
+    {
+      "matcher": "Bash|PowerShell",
+      "hooks": [
+        {"type": "command", "command": "python3 \"$HOME/.claude/hooks/guard-git-discard.py\"", "timeout": 15, "statusMessage": "Checking for discarded work..."},
+        {"type": "command", "command": "python3 \"$HOME/.claude/hooks/guard-gh-issue-writes.py\"", "timeout": 10, "statusMessage": "Checking for issue writes outside gh-issues..."},
+        {"type": "command", "command": "python3 \"$HOME/.claude/hooks/guard-run-hazards.py\"", "timeout": 10, "statusMessage": "Checking for run hazards..."}
+      ]
+    }
   ]
 }
 ```
+
+PreToolUse doesn't see the inline shell a skill or slash command runs as it loads (`` !`cmd` ``), so the same Bash guards are registered again on `PreSkillShellCommand` (Claude Code 2.1.332 or later; earlier versions skip the entry with a warning). Their payload and JSON answer are the same on both events. There an `ask` from `guard-git-discard.py` blocks the command, because a skill can't prompt as it loads.
 
 Check they fire: in a session, `git -C <a repo with uncommitted edits> checkout -f <its branch>` should come back blocked.
 
