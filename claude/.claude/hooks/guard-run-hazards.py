@@ -4,8 +4,9 @@
 1. A `git commit` run in the foreground. The Bash tool kills a foreground call
    at its timeout; pre-commit gates run for minutes and signing happens last,
    so the kill strands staged edits in pre-commit's patch stash and can leave a
-   signing prompt unanswered. A commit runs with `run_in_background` and is
-   confirmed with `git log`. A shell `timeout ... git commit` is the same kill.
+   signing prompt unanswered. A commit runs with `run_in_background` (Cursor:
+   `block_until_ms: 0`) and is confirmed with `git log`. A shell
+   `timeout ... git commit` is the same kill.
 2. Stopping a build or test run by process name (`pkill -f`, `killall`,
    `pgrep ... | kill`). Parallel sessions in other worktrees run the same
    commands, and a name match kills theirs too.
@@ -229,7 +230,8 @@ def main():
     command_line = tool_input.get("command")
     if not isinstance(command_line, str):
         return
-    background = bool(tool_input.get("run_in_background"))
+    # Cursor's shell tool has no run_in_background; block_until_ms 0 backgrounds the call at once.
+    background = bool(tool_input.get("run_in_background")) or tool_input.get("block_until_ms") == 0
     runtime = "codex" if sys.argv[1:] == ["--runtime", "codex"] else "claude"
 
     stages_list = pipelines(command_line)
