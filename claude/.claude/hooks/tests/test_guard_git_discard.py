@@ -52,8 +52,15 @@ def make_repo(root, *, dirty=False, unmerged_branch=False, merged_branch=False, 
     return repo
 
 
-def decision(command, repo):
-    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+SKILL_FIELDS = {"hook_event_name": "PreSkillShellCommand", "command_name": "test-skill",
+                "command_source": "userSettings", "invoked_by": "user"}
+
+
+def decision(command, repo, event="PreToolUse"):
+    payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+    if event == "PreSkillShellCommand":
+        payload.update(SKILL_FIELDS)
+    payload = json.dumps(payload)
     out = subprocess.run([sys.executable, HOOK], input=payload, capture_output=True,
                          text=True, cwd=repo).stdout
     if not out.strip():
@@ -119,17 +126,19 @@ CASES = [
 
 def main():
     failures = 0
-    for label, fixture, command, want in CASES:
-        with tempfile.TemporaryDirectory() as root:
-            repo = make_repo(root, **fixture)
-            # A symlinked route to the repo, as macOS gives for /tmp and /var.
-            link = os.path.join(root, "link")
-            os.symlink(repo, link)
-            command = command.format(link=link)
-            got = decision(command, repo)
-        status = "ok  " if got == want else "FAIL"
-        failures += got != want
-        print(f"{status} {label}: `{command}` got {got}, want {want}")
+    # A skill's inline shell (PreSkillShellCommand) must get the same answer as a Bash call.
+    for event in ("PreToolUse", "PreSkillShellCommand"):
+        for label, fixture, command, want in CASES:
+            with tempfile.TemporaryDirectory() as root:
+                repo = make_repo(root, **fixture)
+                # A symlinked route to the repo, as macOS gives for /tmp and /var.
+                link = os.path.join(root, "link")
+                os.symlink(repo, link)
+                command = command.format(link=link)
+                got = decision(command, repo, event)
+            status = "ok  " if got == want else "FAIL"
+            failures += got != want
+            print(f"{status} {event} {label}: `{command}` got {got}, want {want}")
     print(f"\n{failures} failure(s)")
     sys.exit(1 if failures else 0)
 
