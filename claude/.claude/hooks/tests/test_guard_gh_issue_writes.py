@@ -16,8 +16,15 @@ import time
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "guard-gh-issue-writes.py")
 
 
-def decision(command, tmpdir):
-    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+SKILL_FIELDS = {"hook_event_name": "PreSkillShellCommand", "command_name": "test-skill",
+                "command_source": "userSettings", "invoked_by": "user"}
+
+
+def decision(command, tmpdir, event="PreToolUse"):
+    payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+    if event == "PreSkillShellCommand":
+        payload.update(SKILL_FIELDS)
+    payload = json.dumps(payload)
     env = dict(os.environ, TMPDIR=tmpdir)
     out = subprocess.run([sys.executable, HOOK], input=payload, capture_output=True, text=True, env=env).stdout
     if not out.strip():
@@ -57,16 +64,18 @@ ALLOW = [
 def main():
     failures = 0
     with tempfile.TemporaryDirectory() as root:
-        for name, command in DENY:
-            got = decision(command, root)
-            ok = got == "deny"
-            failures += not ok
-            print(f"{'PASS' if ok else 'FAIL'} deny: {name} (got {got})")
-        for name, command in ALLOW:
-            got = decision(command, root)
-            ok = got == "allow"
-            failures += not ok
-            print(f"{'PASS' if ok else 'FAIL'} allow: {name} (got {got})")
+        # A skill's inline shell (PreSkillShellCommand) must get the same answer as a Bash call.
+        for event in ("PreToolUse", "PreSkillShellCommand"):
+            for name, command in DENY:
+                got = decision(command, root, event)
+                ok = got == "deny"
+                failures += not ok
+                print(f"{'PASS' if ok else 'FAIL'} {event} deny: {name} (got {got})")
+            for name, command in ALLOW:
+                got = decision(command, root, event)
+                ok = got == "allow"
+                failures += not ok
+                print(f"{'PASS' if ok else 'FAIL'} {event} allow: {name} (got {got})")
 
         # An active skill run unlocks the same raw write; a stale one does not.
         run = os.path.join(root, "gh-issues-run.Fixt01")

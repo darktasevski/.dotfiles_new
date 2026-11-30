@@ -20,6 +20,11 @@ def decision(command, background=False, runtime="claude"):
             tool_input["timeout"] = 30000
         payload = json.dumps({"tool_name": "Shell", "tool_input": tool_input,
                               "hook_event_name": "preToolUse", "cursor_version": "3.32.4"})
+    elif runtime == "skill":
+        # A skill's inline shell (PreSkillShellCommand) carries no background flag.
+        payload = json.dumps({"hook_event_name": "PreSkillShellCommand", "tool_name": "Bash",
+                              "tool_input": {"command": command}, "command_name": "test-skill",
+                              "command_source": "userSettings", "invoked_by": "user"})
     else:
         tool_input = {"command": command}
         if background and runtime == "claude":
@@ -88,12 +93,15 @@ def expectations():
     """(runtime, name, command, background, expected) for every case."""
     for name, command, background in DENY:
         yield "claude", name, command, background, "deny"
+        yield "skill", name, command, background, "deny"
         if name not in FOREGROUND_COMMIT_CASES:
             yield "cursor", name, command, background, "deny"
             yield "codex", name, command, background, "deny"
     for name, command, background in ALLOW:
         yield "claude", name, command, background, "allow"
         yield "cursor", name, command, background, "allow"
+        # An inline commit cannot be backgrounded, so the one backgrounded allow turns to deny.
+        yield "skill", name, command, background, "deny" if background else "allow"
         if not background:
             yield "codex", name, command, background, "allow"
     for name, command in NON_KILLING_ALLOW:

@@ -71,11 +71,26 @@ Stow links the `claude/` hooks into `~/.claude/hooks`, but Claude Code runs only
         {"type": "command", "command": "python3 \"$HOME/.claude/hooks/decision-checklist.py\" --mode deny", "timeout": 10, "statusMessage": "Running the decision checklist..."}
       ]
     }
+  ],
+  "PreSkillShellCommand": [
+    {
+      "matcher": "Bash|PowerShell",
+      "hooks": [
+        {"type": "command", "command": "python3 \"$HOME/.claude/hooks/guard-git-discard.py\"", "timeout": 15, "statusMessage": "Checking for discarded work..."},
+        {"type": "command", "command": "python3 \"$HOME/.claude/hooks/guard-gh-issue-writes.py\"", "timeout": 10, "statusMessage": "Checking for issue writes outside gh-issues..."},
+        {"type": "command", "command": "python3 \"$HOME/.claude/hooks/guard-run-hazards.py\"", "timeout": 10, "statusMessage": "Checking for run hazards..."}
+      ]
+    }
   ]
 }
 ```
 
-Check they fire: in a session, `git -C <a repo with uncommitted edits> checkout -f <its branch>` should come back blocked.
+PreToolUse doesn't see the inline shell a skill or slash command runs as it loads (`` !`cmd` ``), so the same Bash guards are registered again on `PreSkillShellCommand`. It needs Claude Code 2.1.332 or later: an earlier version ignores the entry and opens each interactive terminal session with an `Unknown hook event` warning, so update first. Both events give the guards the same `tool_input.command` and take the same JSON answer, so the scripts serve both unchanged. On this event:
+
+- an `ask` from `guard-git-discard.py` blocks the command, as a `deny` does;
+- every inline `git commit` is blocked, since an inline command can't run in the background and is killed at the Bash tool's timeout; commit through a Bash tool call instead.
+
+Check they fire: in a session, `git -C <a repo with uncommitted edits> checkout -f <its branch>` should come back blocked. For skill loads, a skill whose body is `` !`git -C <that repo> checkout -f <its branch>` `` should show `Not run in /<skill>` with the guard's reason.
 
 Codex runs `guard-run-hazards.py` too, from the same stowed file, with `--runtime codex`: Codex keeps a long command running instead of killing it and passes no background flag, so there the commit rule blocks only a shell `timeout` around `git commit`. `~/.codex/hooks.json` isn't tracked; add this entry to its `^Bash$` matcher's `hooks` list (with `hooks = true` under `[features]` in `~/.codex/config.toml`):
 
