@@ -120,7 +120,6 @@ cask "telegram"
 cask "chatgpt"
 cask "alfred"
 cask "lulu"
-cask "bartender"
 cask "dictionaries"
 cask "brave-browser", args: { appdir: "~/Applications" }
 cask "rocket", args: { appdir: "~/Applications" }
