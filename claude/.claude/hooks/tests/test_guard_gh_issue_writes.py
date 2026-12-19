@@ -95,8 +95,102 @@ def main():
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'} deny: a ledger older than an hour unlocks nothing (got {got})")
 
+        failures += close_cases(root)
+
     print(f"\n{failures} failure(s)")
     return 1 if failures else 0
+
+
+STUB_GH = '''#!/bin/sh
+# Test double for gh: logs its arguments, then answers `issue view --json subIssues`.
+printf '%s\\n' "$*" >> "$GH_STUB_LOG"
+[ "${GH_STUB_EXIT:-0}" = 0 ] || { echo "gh: Not Found (HTTP 404)" >&2; exit "$GH_STUB_EXIT"; }
+printf '%s\\n' "$GH_STUB_BODY"
+'''
+
+
+def close_decision(command, root, open_children, closed_children=(), gh_exit=0, active_run=False):
+    """Runs the hook with a stub gh on PATH; returns (decision, reason, gh calls)."""
+    stub_dir = os.path.join(root, "stub-bin")
+    os.makedirs(stub_dir, exist_ok=True)
+    stub = os.path.join(stub_dir, "gh")
+    with open(stub, "w") as handle:
+        handle.write(STUB_GH)
+    os.chmod(stub, 0o755)
+    log = os.path.join(root, "gh-calls.log")
+    if os.path.exists(log):
+        os.remove(log)
+    nodes = [{"number": n, "state": "OPEN"} for n in open_children]
+    nodes += [{"number": n, "state": "CLOSED"} for n in closed_children]
+    tmpdir = os.path.join(root, "close-tmp")
+    os.makedirs(tmpdir, exist_ok=True)
+    ledger = os.path.join(tmpdir, "gh-issues-run.Close1", "ledger.md")
+    if active_run:
+        os.makedirs(os.path.dirname(ledger), exist_ok=True)
+        with open(ledger, "w") as handle:
+            handle.write("#5 close pending\n")
+    elif os.path.exists(ledger):
+        os.remove(ledger)
+    env = dict(os.environ, TMPDIR=tmpdir, PATH=stub_dir + os.pathsep + os.environ["PATH"],
+               GH_STUB_LOG=log, GH_STUB_EXIT=str(gh_exit),
+               GH_STUB_BODY=json.dumps({"subIssues": {"nodes": nodes}}))
+    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": root})
+    out = subprocess.run([sys.executable, HOOK], input=payload, capture_output=True, text=True, env=env).stdout
+    calls = open(log).read().splitlines() if os.path.exists(log) else []
+    if not out.strip():
+        return "allow", "", calls
+    answer = json.loads(out)["hookSpecificOutput"]
+    return answer["permissionDecision"], answer["permissionDecisionReason"], calls
+
+
+def close_cases(root):
+    """Closing a parent over open sub-issues is refused, whoever asks."""
+    failures = 0
+
+    def check(name, ok, detail=""):
+        nonlocal failures
+        failures += not ok
+        print(f"{'PASS' if ok else 'FAIL'} close: {name}{' (' + detail + ')' if detail and not ok else ''}")
+
+    got, reason, calls = close_decision("gh issue close 860 -R o/r --reason completed", root, [1986, 3586], [7])
+    check("a parent with open sub-issues is refused", got == "deny", got)
+    check("the refusal names the open sub-issues and only those",
+          "#1986" in reason and "#3586" in reason and "#7" not in reason and "#860" in reason, reason)
+    check("the lookup asks about that issue in that repository",
+          calls == ["issue view 860 --json subIssues -R o/r"], str(calls))
+
+    got, _, calls = close_decision("gh issue close 860", root, [], [7, 8])
+    check("a parent whose sub-issues are all closed may close", got == "allow", got)
+    check("with no -R the lookup names no repository", calls == ["issue view 860 --json subIssues"], str(calls))
+
+    got, _, _ = close_decision("gh issue close 12 --repo o/r", root, [])
+    check("an issue with no sub-issues may close", got == "allow", got)
+
+    got, _, calls = close_decision(
+        "gh issue close https://github.com/o/r/issues/860 --comment 'done'", root, [1986])
+    check("an issue given as a URL is looked up as given", got == "deny"
+          and calls == ["issue view https://github.com/o/r/issues/860 --json subIssues"], f"{got} {calls}")
+
+    got, _, calls = close_decision("gh issue close --reason completed -c done 860", root, [1986])
+    check("a flag's value before the issue is not read as the issue",
+          got == "deny" and calls == ["issue view 860 --json subIssues"], f"{got} {calls}")
+
+    got, _, _ = close_decision("gh issue close 860 -R o/r", root, [1986], active_run=True)
+    check("an active gh-issues run does not unlock the close", got == "deny", got)
+
+    got, _, _ = close_decision("gh issue close 860 -R o/r", root, [1986], gh_exit=1)
+    check("a failed lookup lets the close through", got == "allow", got)
+
+    got, _, calls = close_decision('gh issue close "$n" -R o/r', root, [1986])
+    check("a number the hook cannot read is let through without a lookup", got == "allow" and calls == [],
+          f"{got} {calls}")
+
+    got, _, calls = close_decision("cat > notes.md <<'EOF'\nrun gh issue close 860 later\nEOF", root, [1986])
+    check("a close inside a heredoc is data", got == "allow" and calls == [], f"{got} {calls}")
+
+    got, _, calls = close_decision("gh issue close 860 -R o/r && gh issue close 861 -R o/r", root, [1986])
+    check("every close in the command is looked up", got == "deny" and len(calls) == 2, f"{got} {calls}")
+    return failures
 
 
 if __name__ == "__main__":
